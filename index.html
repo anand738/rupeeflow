@@ -125,24 +125,7 @@
           Sign In
         </button>
       </form>
-
-      <div class="relative my-5">
-        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
-        <div class="relative flex justify-center text-[11px] uppercase tracking-wider"><span class="bg-white px-2.5 text-slate-400">Or</span></div>
-      </div>
-
-      <button type="button" onclick="handleGoogleAuth()" class="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium py-2.5 px-4 rounded-xl border border-slate-200 shadow-sm transition-all">
-        <svg class="w-4 h-4" viewBox="0 0 24 24">
-          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-        </svg>
-        <span>Continue with Google</span>
-      </button>
-
-      
-    </div>
+</div>
   </div>
 
   <!-- MAIN APP SHELL -->
@@ -554,7 +537,7 @@
     import {
       getAuth, onAuthStateChanged, signInWithEmailAndPassword,
       createUserWithEmailAndPassword, updateProfile,
-      GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut
+      signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot
@@ -573,7 +556,6 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
-    const googleProvider = new GoogleAuthProvider();
 
     // Theme (Day / Night Mode)
     const applyTheme = (theme) => {
@@ -684,55 +666,6 @@
         btn.textContent = authMode === 'signup' ? 'Create Free Account' : 'Sign In';
       }
     };
-
-    // Google sign-in uses redirect instead of popup to avoid browser popup-blocking issues.
-    window.handleGoogleAuth = async () => {
-      showAuthError('');
-      const button = document.querySelector('button[onclick="handleGoogleAuth()"]');
-      if (button) {
-        button.disabled = true;
-        button.querySelector('span').textContent = 'Redirecting to Google...';
-      }
-      try {
-        await signInWithRedirect(auth, googleProvider);
-      } catch (error) {
-        console.error('Google Sign-In Redirect Error:', {
-          code: error.code,
-          message: error.message,
-          currentDomain: window.location.host,
-          authDomain: firebaseConfig.authDomain,
-          projectId: firebaseConfig.projectId
-        });
-        const message = error.code === 'auth/unauthorized-domain'
-          ? `This domain (${window.location.host}) is not authorized in Firebase Authentication.`
-          : `${error.code || 'Google sign-in error'}: ${error.message || 'Unable to start Google sign-in.'}`;
-        showAuthError(message);
-        if (button) {
-          button.disabled = false;
-          button.querySelector('span').textContent = 'Continue with Google';
-        }
-      }
-    };
-
-    // Read the result after Google redirects back to RupeeFlow and show useful errors.
-    getRedirectResult(auth).then((result) => {
-      if (result && result.user) {
-        showAuthError('');
-      }
-    }).catch((error) => {
-      console.error('Google Sign-In Redirect Result Error:', {
-        code: error.code,
-        message: error.message,
-        currentDomain: window.location.host,
-        authDomain: firebaseConfig.authDomain,
-        projectId: firebaseConfig.projectId
-      });
-      const message = error.code === 'auth/unauthorized-domain'
-        ? `This domain (${window.location.host}) is not authorized in Firebase Authentication.`
-        : `${error.code || 'Google sign-in error'}: ${error.message || 'Google sign-in could not be completed.'}`;
-      showAuthError(message);
-    });
-
     window.handleSignOut = async () => {
       await signOut(auth);
       showToast('Signed out');
