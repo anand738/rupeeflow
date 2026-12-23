@@ -496,16 +496,16 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="goal-target" class="block text-xs font-semibold text-slate-600 mb-1.5">Target (₹)</label>
-            <input id="goal-target" type="number" min="1" step="100" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl tabular-nums" />
+            <input id="goal-target" type="number" min="0.1" step="100" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl tabular-nums" />
           </div>
           <div>
             <label for="goal-current" class="block text-xs font-semibold text-slate-600 mb-1.5">Current Saved (₹)</label>
-            <input id="goal-monthly" type="number" min="0" step="100" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl tabular-nums" />
+            <input id="goal-monthly" type="number" min="0.1" step="100" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl tabular-nums" />
           </div>
         </div>
         <div>
           <label for="goal-monthly" class="block text-xs font-semibold text-slate-600 mb-1.5">Monthly Contribution (₹)</label>
-          <input id="goal-monthly" type="number" min="0" step="100" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl tabular-nums" />
+          <input id="goal-monthly" type="number" min="0.1" step="100" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl tabular-nums" />
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeGoalModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
@@ -688,9 +688,39 @@
     };
 
     window.handleGoogleAuth = async () => {
+
       showAuthError('');
-      try { await signInWithPopup(auth, googleProvider); }
-      catch (err) { showAuthError(err.message.replace('Firebase: ', '')); }
+    
+      try {
+    
+        await signInWithPopup(auth, googleProvider);
+    
+      } catch (error) {
+    
+        console.error("Google Sign-In Error:", error);
+    
+        if (error.code === "auth/popup-blocked") {
+    
+          showAuthError(
+            "Your browser blocked Google Sign-In. " +
+            "Please allow popups for RupeeFlow and try again."
+          );
+    
+        } else if (error.code === "auth/unauthorized-domain") {
+    
+          showAuthError(
+            "Please add rupeeflow-dusky.vercel.app " +
+            "to Firebase Authorized Domains."
+          );
+    
+        } else {
+    
+          showAuthError(error.message);
+    
+        }
+    
+      }
+    
     };
 
     window.handleSignOut = async () => {
