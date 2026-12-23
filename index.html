@@ -554,7 +554,7 @@
     import {
       getAuth, onAuthStateChanged, signInWithEmailAndPassword,
       createUserWithEmailAndPassword, updateProfile,
-      GoogleAuthProvider, signInWithPopup, signOut
+      GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot
@@ -685,41 +685,53 @@
       }
     };
 
+    // Google sign-in uses redirect instead of popup to avoid browser popup-blocking issues.
     window.handleGoogleAuth = async () => {
-
       showAuthError('');
-    
-      try {
-    
-        await signInWithPopup(auth, googleProvider);
-    
-      } catch (error) {
-    
-        console.error("Google Sign-In Error:", error);
-    
-        if (error.code === "auth/popup-blocked") {
-    
-          showAuthError(
-            "Your browser blocked Google Sign-In. " +
-            "Please allow popups for RupeeFlow and try again."
-          );
-    
-        } else if (error.code === "auth/unauthorized-domain") {
-    
-          showAuthError(
-            "Please add rupeeflow-dusky.vercel.app " +
-            "to Firebase Authorized Domains."
-          );
-    
-        } else {
-    
-          showAuthError(error.message);
-    
-        }
-    
+      const button = document.querySelector('button[onclick="handleGoogleAuth()"]');
+      if (button) {
+        button.disabled = true;
+        button.querySelector('span').textContent = 'Redirecting to Google...';
       }
-    
+      try {
+        await signInWithRedirect(auth, googleProvider);
+      } catch (error) {
+        console.error('Google Sign-In Redirect Error:', {
+          code: error.code,
+          message: error.message,
+          currentDomain: window.location.host,
+          authDomain: firebaseConfig.authDomain,
+          projectId: firebaseConfig.projectId
+        });
+        const message = error.code === 'auth/unauthorized-domain'
+          ? `This domain (${window.location.host}) is not authorized in Firebase Authentication.`
+          : `${error.code || 'Google sign-in error'}: ${error.message || 'Unable to start Google sign-in.'}`;
+        showAuthError(message);
+        if (button) {
+          button.disabled = false;
+          button.querySelector('span').textContent = 'Continue with Google';
+        }
+      }
     };
+
+    // Read the result after Google redirects back to RupeeFlow and show useful errors.
+    getRedirectResult(auth).then((result) => {
+      if (result && result.user) {
+        showAuthError('');
+      }
+    }).catch((error) => {
+      console.error('Google Sign-In Redirect Result Error:', {
+        code: error.code,
+        message: error.message,
+        currentDomain: window.location.host,
+        authDomain: firebaseConfig.authDomain,
+        projectId: firebaseConfig.projectId
+      });
+      const message = error.code === 'auth/unauthorized-domain'
+        ? `This domain (${window.location.host}) is not authorized in Firebase Authentication.`
+        : `${error.code || 'Google sign-in error'}: ${error.message || 'Google sign-in could not be completed.'}`;
+      showAuthError(message);
+    });
 
     window.handleSignOut = async () => {
       await signOut(auth);
